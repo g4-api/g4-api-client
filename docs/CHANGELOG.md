@@ -4,6 +4,18 @@ All notable changes to the `G4.Api` package are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Each version heading matches a GitHub release tag without
 its `v` prefix and the NuGet package version.
 
+## Unreleased
+
+### Added
+
+- The `G4.Plugins.*` packages 2026.12.2.184 add the SAP replay plugins `SendSapVirtualKey`, `InvokeSapMethod` and
+  `SetSapProperty`, which run on the SAP driver, and give every workflow manifest an MCP tool title.
+
+### Changed
+
+- `G4.Api` uses the `G4.Plugins.*` packages 2026.12.2.184. The engine packages stay at 2026.11.25.113 and the
+  `G4.WebDriver*` packages at 2026.11.25.21.
+
 ## 2026.11.25.80
 
 ### Added
