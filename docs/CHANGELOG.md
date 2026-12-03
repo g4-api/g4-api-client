@@ -4,6 +4,12 @@ All notable changes to the `G4.Api` package are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Each version heading matches a GitHub release tag without
 its `v` prefix and the NuGet package version.
 
+## Unreleased
+
+### Changed
+
+- `G4.Api` uses the engine packages 2026.12.3.114 and the G4 plugins packages 2026.12.3.185.
+
 ## 2026.12.02.81
 
 ### Added
