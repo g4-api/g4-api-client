@@ -8,7 +8,6 @@ using G4.Models;
 using G4.Models.Events;
 using G4.Plugins;
 using G4.Plugins.Engine;
-using G4.WebDriver.Remote;
 
 using Microsoft.Extensions.Logging;
 
@@ -28,11 +27,6 @@ namespace G4.Api.Clients
     /// <param name="logger">The logger instance for logging.</param>
     internal class AutomationClient(ILogger logger) : ClientBase, IAutomationClient
     {
-        #region *** Fields       ***
-        private static readonly ConcurrentDictionary<string, CancellationTokenSource> s_cancellationTokenSources = 
-            new(StringComparer.OrdinalIgnoreCase);
-        #endregion
-
         #region *** Events       ***
         /// <inheritdoc />
         public event EventHandler<AutomationCallbackEventArgs> AutomationCallback;
@@ -149,67 +143,12 @@ namespace G4.Api.Clients
         /// <inheritdoc />
         public int StopAutomation(string automationId)
         {
-            // Initialize the exit code to 0, indicating success by default.
-            // This will be updated to 1 if any errors occur during the stop process.
-            var exitCode = 0;
+            // Stop every run of the automation in the engine and wait until they have ended. The engine ends
+            // all data rows, stages, jobs and lanes, and closes the drivers each run opened itself.
+            var exitCode = AutomationStopRequest.Invoke(automationId, Logger);
 
-            try
-            {
-                // Attempt to retrieve the CancellationTokenSource associated with the automation ID
-                var tokenSource = s_cancellationTokenSources.GetValueOrDefault(automationId);
-
-                // If a CTS is found, proceed to cancel the automation tasks
-                if (tokenSource != default)
-                {
-                    // Request cooperative cancellation for the running automation tasks
-                    tokenSource.Cancel();
-
-                    // Remove the CTS from the tracking dictionary
-                    // to prevent memory leaks and duplicate cancellation attempts
-                    s_cancellationTokenSources.TryRemove(automationId, out _);
-
-                    // Optional (recommended in long-running systems):
-                    // Dispose the CTS after cancellation to release resources
-                    tokenSource.Dispose();
-                }
-
-                // Locate all automation sessions whose reference ID matches
-                // the provided automationId (case-insensitive comparison)
-                var driversSessions = AutomationInvoker
-                    .Automations
-                    .Where(i =>
-                        i.Value?.Reference?.Id?.Equals(
-                            value: automationId,
-                            comparisonType: StringComparison.OrdinalIgnoreCase
-                        ) == true
-                    )
-                    // Extract only the session keys (used to access Drivers)
-                    .Select(i => i.Key);
-
-                // Iterate over each matched driver session
-                foreach (var session in driversSessions)
-                {
-                    // Attempt to retrieve the WebDriver instance for the session
-                    if (AutomationInvoker.Drivers.TryRemove(session, out IWebDriver driver))
-                    {
-                        // Close the browser window if still open
-                        driver?.Close();
-
-                        // Release all unmanaged resources held by the driver
-                        driver?.Dispose();
-                    }
-                }
-            }
-            catch
-            {
-                // Any failure (lookup, driver close, dispose, etc.)
-                // results in a non-zero exit code
-                exitCode = 1;
-            }
-            finally
-            {
-                AutomationStopped?.Invoke(sender: this, e: exitCode);
-            }
+            // Notify subscribers once the runs have ended, with the exit code of the request.
+            AutomationStopped?.Invoke(sender: this, e: exitCode);
 
             // Return the exit code indicating the result of the stop operation
             return exitCode;
@@ -240,19 +179,6 @@ namespace G4.Api.Clients
             // Create a task for each automation queue model to process its automation invocation in parallel.
             foreach (var queueModel in automationQueueModels)
             {
-                // Create a linked CancellationTokenSource for each task to allow individual cancellation if needed.
-                var tokenSource = new CancellationTokenSource();
-
-                // Safely resolve the automation ID (fallback = invalid marker)
-                var automationId = queueModel.Status.Automation?.Reference?.Id ?? "-1";
-
-                // Track only valid automation IDs
-                if (automationId != "-1")
-                {
-                    // Store the CTS to allow later cancellation via automationId
-                    s_cancellationTokenSources.TryAdd(automationId, tokenSource);
-                }
-
                 // Create a new task to process the automation invocation for the current queue model.
                 tasks.Add(new Task(
                     action: () =>
@@ -308,7 +234,6 @@ namespace G4.Api.Clients
                         // Invoke automation processing for the current queue model.
                         queueModel.Invoker.Invoke();
                     },
-                    cancellationToken: tokenSource.Token,
                     creationOptions: TaskCreationOptions.LongRunning));
             }
 
