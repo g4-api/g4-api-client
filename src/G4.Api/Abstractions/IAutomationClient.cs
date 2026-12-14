@@ -167,6 +167,13 @@ namespace G4.Api.Abstractions
         /// </summary>
         /// <param name="automationId">The unique identifier of the automation process to stop. Cannot be null or empty.</param>
         /// <returns>An integer indicating the result of the operation. A value of 0 indicates success; any other value indicates an error.</returns>
+        /// <remarks>
+        /// Stops every run of the automation: all its data rows, stages, jobs and Parallel lanes, and a data row
+        /// that has not started does not start. Each run closes the driver sessions it opened itself; a driver it
+        /// reached with <c>Id(...)</c> stays open. The call returns when the runs have ended, or with 1 when they
+        /// are still ending after 60 seconds. A rule of the automation stops it the same way with the
+        /// <c>StopAutomation</c> action.
+        /// </remarks>
         public int StopAutomation(string automationId);
         #endregion
     }

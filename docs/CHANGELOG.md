@@ -4,6 +4,27 @@ All notable changes to the `G4.Api` package are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Each version heading matches a GitHub release tag without
 its `v` prefix and the NuGet package version.
 
+## Unreleased
+
+### Fixed
+
+- `IAutomationClient.StopAutomation` and `IFlowsClient.StopAutomation` stop the whole automation. Before, a Stop
+  request closed only the driver of the automation: a job or a stage with its own driver kept running, the data rows
+  that waited for their turn still started, and the call returned while the run went on. Now the engine stops every
+  run of the automation id, with all its data rows, stages, jobs and Parallel lanes, and the call returns when the
+  runs have ended. It returns 1 when they are still ending after 60 seconds.
+
+### Changed
+
+- A Stop request closes only the drivers the stopped runs opened themselves. A driver a run reached with `Id(...)`
+  stays open.
+- `G4.Api` uses the engine packages 2026.12.14.115 and the G4 plugins packages 2026.12.14.186, which add the
+  `StopAutomation` action.
+
+### Removed
+
+- The cancellation sources the clients kept per automation id. Nothing in a run read them.
+
 ## 2026.12.03.82
 
 ### Changed
