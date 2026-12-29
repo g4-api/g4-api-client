@@ -33,7 +33,6 @@ env:
   STAGE_DIRECTORY     : ${{ github.workspace }}/artifact_staging
   #
   # Publish settings
-  NUGET_API_KEY       : ${{ secrets.NUGET_PUBLIC_KEY }}
   NUGET_SOURCE        : ${{ vars.NUGET_PUBLIC_SOURCE }}
   #
   # Test settings
@@ -320,6 +319,11 @@ jobs:
       run:
         working-directory: ${{ github.workspace }}
 
+    # Trusted publishing needs the identity token of this job
+    permissions:
+      contents: read
+      id-token: write
+
     env:
       BUILD_VERSION: ${{ needs.NewVersion.outputs.buildVersion }}
 
@@ -332,10 +336,17 @@ jobs:
       run: dotnet pack -o ${{ env.STAGE_DIRECTORY }} -c ${{ env.BUILD_CONFIGURATION }} /p:Version=${{ env.BUILD_VERSION }}
       working-directory: src
 
+    # NuGet.org exchanges the identity of this workflow for a short-lived API key
+    - name: Log in to NuGet
+      id: login
+      uses: NuGet/login@v1
+      with:
+        user: ${{ vars.NUGET_PUBLIC_USER || 'g4.platforms' }}
+
     - name: Publish Build Artifacts to NuGet Feed
       shell: pwsh
       run: |
-        dotnet nuget push "${{ env.STAGE_DIRECTORY }}/*.nupkg" --api-key ${{ env.NUGET_API_KEY }} --source ${{ env.NUGET_SOURCE }}
+        dotnet nuget push "${{ env.STAGE_DIRECTORY }}/*.nupkg" --api-key ${{ steps.login.outputs.NUGET_API_KEY }} --source ${{ env.NUGET_SOURCE }}
 
     - name: Upload Build Artifacts
       uses: actions/upload-artifact@v7
