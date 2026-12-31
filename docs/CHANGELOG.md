@@ -12,11 +12,13 @@ its `v` prefix and the NuGet package version.
 
 ### Changed
 
-- `G4.Api` uses the engine packages `2026.12.30.3` and the G4 plugins packages `2026.12.30.189`.
-- Every User32 action fails with a clear error when the session has no UIA driver. Before, it did nothing and the
-  rule passed.
-- `SendUser32Keys` and `SendUser32KeyboardKey` fail before a key is pressed when a key, a keyboard layout or a delay
-  is not valid. `SendUser32Keys` also rejects text with a line break; send `Enter` with `SendUser32KeyboardKey`.
+- `G4.Api` uses the engine packages `2026.12.30.3` and the G4 plugins packages `2026.12.30.189`. The User32 keyboard
+  actions need the UIA driver server `2026.12.30.52` or later.
+- Every User32 action fails with a clear error when the session has no UIA driver. Before, only
+  `InvokeUser32DragAndDrop` failed; the others did nothing and the rule passed.
+- `SendUser32Keys` and `SendUser32KeyboardKey` fail when a key, a keyboard layout or a delay is not valid.
+  `SendUser32Keys` also rejects text with a line break; send `Enter` with `SendUser32KeyboardKey`. Input whose pauses
+  take more than 20 seconds is sent in parts, so the parts before a wrong character are already typed.
 - A User32 delay of `0` means no pause. Without a delay, the pause stays 100 ms.
 
 ## 2026.12.14.83
