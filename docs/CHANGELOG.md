@@ -4,6 +4,19 @@ All notable changes to the `G4.Api` package are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Each version heading matches a GitHub release tag without
 its `v` prefix and the NuGet package version.
 
+## Unreleased
+
+### Changed
+
+- `G4.Api` uses the engine packages `2026.12.31.4` and the G4 plugins packages `2026.12.31.190`.
+
+### Fixed
+
+- `SendUser32Keys` and `SendUser32KeyboardKey` send long input with short pauses in parts. Such input used to run into the
+  command timeout.
+- `SendUser32Keys` and `SendUser32KeyboardKey` name the element that they did not find. They used to report only that the
+  time ran out.
+
 ## 2026.12.30.84
 
 ### Added
